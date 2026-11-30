@@ -40,6 +40,11 @@
 
     <button id="start" class="primary">התחל סשן</button>
 
+    <div id="install-box" class="install" hidden>
+      <button id="install" class="ghost wide">📲 התקן בטלפון</button>
+      <p id="ios-hint" class="hint" hidden>באייפון: לחץ על כפתור השיתוף <b>⬆︎</b> בתחתית ספארי, ואז על <b>"הוסף למסך הבית"</b>. המשחק יופיע כאפליקציה ויעבוד גם בלי אינטרנט.</p>
+    </div>
+
     <section class="progress" aria-labelledby="prog-title">
       <h2 id="prog-title">מה כבר למדת</h2>
       <p class="hint">מדינה נחשבת נלמדה אחרי שזיהית אותה ואת הבירה שלה נכון פעמיים ברצף.</p>
@@ -60,7 +65,12 @@
 
     <div id="mapwrap">
       <svg id="map" role="img" aria-label="מפה עם המדינה המסומנת"></svg>
-      <button id="recenter" class="mapbtn" aria-label="חזרה לתצוגה המקורית">⟲</button>
+      <div class="mapbtns">
+        <button id="zoom-in" class="mapbtn" aria-label="הגדלה">+</button>
+        <button id="zoom-out" class="mapbtn" aria-label="הקטנה, לראות איפה זה בעולם">−</button>
+        <button id="world" class="mapbtn" aria-label="כל כדור הארץ">🌍</button>
+        <button id="recenter" class="mapbtn" aria-label="חזרה לתצוגה המקורית">⟲</button>
+      </div>
     </div>
 
     <div class="ask">

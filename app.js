@@ -116,21 +116,41 @@ function newSession() {
 
 const svg = d3.select('#map');
 const g = svg.append('g');
-const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (e) => g.attr('transform', e.transform));
+const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (e) => {
+  g.attr('transform', e.transform);
+  overlays(e.transform.k);
+});
 svg.call(zoom).on('dblclick.zoom', null);
 let projection = null;
+let view = { area: 0, kWorld: 1 };
+
+// טבעת, נקודת בירה ותווית שומרות על גודל קבוע בזמן זום
+function overlays(k) {
+  const ring = document.getElementById('ring');
+  if (ring) {
+    ring.setAttribute('r', 18 / k);
+    ring.style.display = view.area * k * k < 250 ? '' : 'none';
+  }
+  g.selectAll('.capdot').attr('r', 5 / k);
+  g.selectAll('.caplabel')
+    .attr('font-size', 13 / k)
+    .attr('stroke-width', 3 / k)
+    .attr('dy', -10 / k);
+}
 
 function drawMap(c) {
   const box = $('mapwrap').getBoundingClientRect();
   const w = box.width, h = box.height, pad = 14;
   svg.attr('viewBox', `0 0 ${w} ${h}`);
-  svg.call(zoom.transform, d3.zoomIdentity);
 
   const r = Math.max(c.radius * 1.12, 4, Math.min(c.nearDeg * 0.8, 18));
   projection = d3.geoOrthographic()
     .rotate([-c.center[0], -c.center[1]])
     .fitExtent([[pad, pad], [w - pad, h - pad]], d3.geoCircle().center(c.center).radius(r)());
   const path = d3.geoPath(projection);
+  // כמה אפשר להקטין: עד שכל כדור הארץ נכנס במסך
+  view.kWorld = Math.min(1, (Math.min(w, h) / 2 - 6) / projection.scale());
+  zoom.scaleExtent([view.kWorld, 14]);
 
   g.selectAll('*').remove();
   g.append('path').attr('class', 'sphere').attr('d', path({ type: 'Sphere' }));
@@ -140,23 +160,35 @@ function drawMap(c) {
   g.append('path').attr('class', 'target').attr('id', 'target').attr('d', path(c.feature));
 
   // מדינה זעירה: טבעת סביבה כדי שאפשר יהיה לראות אותה
+  // טבעת סביב המדינה: מופיעה כשהיא קטנה מכדי לראות אותה, גם אחרי הקטנה
   const [x, y] = projection(c.center);
-  if (path.area(c.feature) < 250) {
-    g.append('circle').attr('class', 'ring').attr('id', 'ring').attr('cx', x).attr('cy', y).attr('r', 18);
-  }
+  view.area = path.area(c.feature);
+  g.append('circle').attr('class', 'ring').attr('id', 'ring').attr('cx', x).attr('cy', y).attr('r', 18);
+  svg.call(zoom.transform, d3.zoomIdentity);
+  overlays(1);
+}
+
+function zoomTo(k) {
+  const box = $('mapwrap').getBoundingClientRect();
+  const t = d3.zoomIdentity.translate(box.width / 2 * (1 - k), box.height / 2 * (1 - k)).scale(k);
+  svg.transition().duration(350).call(zoom.transform, t);
 }
 
 function showCapital(c) {
   if (!c.cap) return;
   const [x, y] = projection(c.cap);
-  g.append('circle').attr('class', 'capdot').attr('cx', x).attr('cy', y).attr('r', 5);
+  g.append('circle').attr('class', 'capdot').attr('cx', x).attr('cy', y);
   const w = $('mapwrap').getBoundingClientRect().width;
   const anchor = x > w * 0.7 ? 'end' : x < w * 0.3 ? 'start' : 'middle';
-  g.append('text').attr('class', 'caplabel').attr('x', x).attr('y', y - 10)
+  g.append('text').attr('class', 'caplabel').attr('x', x).attr('y', y)
     .attr('text-anchor', anchor).text(c.capHe);
+  overlays(d3.zoomTransform(svg.node()).k);
 }
 
-$('recenter').addEventListener('click', () => svg.transition().duration(250).call(zoom.transform, d3.zoomIdentity));
+$('recenter').addEventListener('click', () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
+$('zoom-in').addEventListener('click', () => svg.transition().duration(300).call(zoom.scaleBy, 2.5));
+$('zoom-out').addEventListener('click', () => svg.transition().duration(300).call(zoom.scaleBy, 1 / 2.5));
+$('world').addEventListener('click', () => zoomTo(view.kWorld));
 
 /* ---------- זרימת המשחק ---------- */
 
@@ -330,6 +362,36 @@ function registerOffline() {
     $('offline-status').textContent = 'שמור בטלפון: המשחק עובד גם בלי אינטרנט.';
   }).catch(() => { $('offline-status').textContent = ''; });
 }
+
+/* ---------- התקנה בטלפון ---------- */
+
+let installEvent = null;
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function setupInstall() {
+  if (standalone()) return;                      // כבר מותקן
+  if (isIOS) { $('install-box').hidden = false; return; }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvent = e;
+    $('install-box').hidden = false;
+  });
+  window.addEventListener('appinstalled', () => { $('install-box').hidden = true; });
+}
+
+$('install').addEventListener('click', async () => {
+  if (installEvent) {
+    installEvent.prompt();
+    const { outcome } = await installEvent.userChoice;
+    installEvent = null;
+    if (outcome === 'accepted') $('install-box').hidden = true;
+  } else {
+    $('ios-hint').hidden = !$('ios-hint').hidden;
+  }
+});
+setupInstall();
 
 /* ---------- הפעלה ---------- */
 

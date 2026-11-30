@@ -1,5 +1,5 @@
 // שומר את כל קבצי המשחק בטלפון, כדי שיעבוד בלי אינטרנט
-const CACHE = 'world-quiz-v1';
+const CACHE = 'world-quiz-v2';
 const FILES = [
   './',
   'index.html',
