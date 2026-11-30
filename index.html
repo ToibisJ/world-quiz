@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>איזו מדינה?</title>
+<meta name="description" content="משחק תרגול מפת העולם: מזהים מדינה לפי הקונטור, ואז את עיר הבירה שלה.">
+<meta name="theme-color" content="#0b1d28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="איזו מדינה?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- מסך פתיחה -->
+  <section id="home" class="screen">
+    <header class="home-head">
+      <p class="eyebrow">תרגול מפת העולם</p>
+      <h1>איזו מדינה?</h1>
+      <p class="lead">20 מדינות בכל סשן, 4 מכל יבשת. מזהים את המדינה לפי הקונטור, ואז את עיר הבירה שלה.</p>
+    </header>
+
+    <fieldset class="modes">
+      <legend>ניקוד</legend>
+      <label class="mode">
+        <input type="radio" name="mode" id="mode-both" value="both" checked>
+        <span><b>מדינה ובירה</b><small>3 נקודות על המדינה, 2 על הבירה</small></span>
+      </label>
+      <label class="mode">
+        <input type="radio" name="mode" id="mode-country" value="country">
+        <span><b>מדינות בלבד</b><small>5 נקודות על המדינה, הבירה לתרגול</small></span>
+      </label>
+    </fieldset>
+
+    <button id="start" class="primary">התחל סשן</button>
+
+    <section class="progress" aria-labelledby="prog-title">
+      <h2 id="prog-title">מה כבר למדת</h2>
+      <p class="hint">מדינה נחשבת נלמדה אחרי שזיהית אותה ואת הבירה שלה נכון פעמיים ברצף.</p>
+      <ul id="continents"></ul>
+      <p id="best" class="best"></p>
+    </section>
+    <p id="offline-status" class="foot"></p>
+  </section>
+
+  <!-- מסך משחק -->
+  <section id="game" class="screen" hidden>
+    <header class="bar">
+      <button id="quit" class="ghost" aria-label="חזרה למסך הפתיחה">✕</button>
+      <span id="qnum" class="pill"></span>
+      <span id="cont" class="pill soft"></span>
+      <span class="score"><b id="score">0</b><small>/100</small></span>
+    </header>
+
+    <div id="mapwrap">
+      <svg id="map" role="img" aria-label="מפה עם המדינה המסומנת"></svg>
+      <button id="recenter" class="mapbtn" aria-label="חזרה לתצוגה המקורית">⟲</button>
+    </div>
+
+    <div class="ask">
+      <p id="prompt"></p>
+      <p id="feedback" aria-live="polite"></p>
+    </div>
+
+    <div id="options" class="options"></div>
+    <button id="next" class="primary" hidden>המדינה הבאה</button>
+  </section>
+
+  <!-- מסך סיום -->
+  <section id="end" class="screen" hidden>
+    <p class="eyebrow">סוף הסשן</p>
+    <div class="final"><b id="final">0</b><span>/100</span></div>
+    <p id="verdict" class="lead"></p>
+    <h2 id="miss-title">לתרגל שוב</h2>
+    <ul id="misses" class="misses"></ul>
+    <button id="again" class="primary">סשן חדש</button>
+    <button id="home-btn" class="ghost wide">למסך הפתיחה</button>
+  </section>
+
+  <div id="loading" class="loading">טוען מפה…</div>
+</main>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
