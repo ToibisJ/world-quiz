@@ -1,5 +1,7 @@
-// שומר את כל קבצי המשחק בטלפון, כדי שיעבוד בלי אינטרנט
-const CACHE = 'world-quiz-v2';
+// שומר את כל קבצי המשחק בטלפון, כדי שיעבוד בלי אינטרנט.
+// קוד ועיצוב: קודם מהרשת (כדי שעדכון יגיע מיד), ובלי אינטרנט מהזיכרון.
+// מפה וספריות, שלא משתנים: קודם מהזיכרון, כדי לא להוריד אותם בכל פתיחה.
+const CACHE = 'world-quiz-v3';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +16,7 @@ const FILES = [
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
 ];
+const STATIC = /\/(vendor|icons)\/|world-50m\.json$/;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -28,8 +31,23 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+
+  if (STATIC.test(new URL(req.url).pathname)) {
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
+    return;
+  }
+
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request))
+    fetch(req)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });

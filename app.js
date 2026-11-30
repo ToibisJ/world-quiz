@@ -358,7 +358,15 @@ function renderHome() {
 
 function registerOffline() {
   if (!('serviceWorker' in navigator)) { $('offline-status').textContent = ''; return; }
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+  // גרסה חדשה נכנסה לתוקף: טוענים מחדש פעם אחת, אבל לא באמצע סשן
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded || !$('game').hidden) return;
+    reloaded = true;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(() => {
     $('offline-status').textContent = 'שמור בטלפון: המשחק עובד גם בלי אינטרנט.';
   }).catch(() => { $('offline-status').textContent = ''; });
 }
